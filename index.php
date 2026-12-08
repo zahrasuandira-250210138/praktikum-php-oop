@@ -1,11 +1,19 @@
 <?php
 
-// Trait Mencatat Aktivitas
+// INTERFACE DapatDipinjam
+interface DapatDipinjam
+{
+    public function pinjam(): void;
+    public function kembalikan(): void;
+    public function getStatusPeminjaman(): string;
+}
+
+// TRAIT MencatatAktivitas
 trait MencatatAktivitas
 {
     private array $riwayatAktivitas = [];
 
-    public function catatAktivitas(string $aktivitas): void
+    private function catatAktivitas(string $aktivitas): void
     {
         $this->riwayatAktivitas[] = [
             'aktivitas' => $aktivitas,
@@ -17,6 +25,11 @@ trait MencatatAktivitas
     {
         echo "<b>Riwayat Aktivitas:</b><br>";
 
+        if (empty($this->riwayatAktivitas)) {
+            echo "Belum ada aktivitas.<br><br>";
+            return;
+        }
+
         foreach ($this->riwayatAktivitas as $riwayat) {
             echo "- " . $riwayat['aktivitas'];
             echo " | " . $riwayat['waktu'] . "<br>";
@@ -26,71 +39,137 @@ trait MencatatAktivitas
     }
 }
 
-// Class Buku
-class Buku
+// ABSTRACT CLASS KoleksiPerpustakaan
+abstract class KoleksiPerpustakaan
+{
+    protected string $judul;
+    protected int $tahunTerbit;
+
+    public function __construct(string $judul, int $tahunTerbit)
+    {
+        $this->judul = $judul;
+        $this->tahunTerbit = $tahunTerbit;
+    }
+
+    abstract public function tampilkanInformasi(): void;
+}
+
+// CLASS Buku
+class Buku extends KoleksiPerpustakaan implements DapatDipinjam
 {
     use MencatatAktivitas;
 
-    public $judul;
-    public $penulis;
-    public $tahunTerbit;
+    private string $penulis;
+    private bool $statusPeminjaman = false;
+
+    public function __construct(
+        string $judul,
+        string $penulis,
+        int $tahunTerbit
+    ) {
+        parent::__construct($judul, $tahunTerbit);
+        $this->penulis = $penulis;
+
+        $this->catatAktivitas("Objek buku dibuat");
+    }
 
     public function tampilkanInformasi(): void
     {
         echo "Judul Buku: " . $this->judul . "<br>";
         echo "Penulis: " . $this->penulis . "<br>";
-        echo "Tahun Terbit: " . $this->tahunTerbit . "<br><br>";
+        echo "Tahun Terbit: " . $this->tahunTerbit . "<br>";
+        echo "Status: " . $this->getStatusPeminjaman() . "<br><br>";
 
         $this->catatAktivitas("Informasi buku ditampilkan");
     }
+
+    public function pinjam(): void
+    {
+        if ($this->statusPeminjaman) {
+            echo "Buku sedang dipinjam.<br>";
+            return;
+        }
+
+        $this->statusPeminjaman = true;
+        $this->catatAktivitas("Buku dipinjam");
+        echo "Buku berhasil dipinjam.<br>";
+    }
+
+    public function kembalikan(): void
+    {
+        if (!$this->statusPeminjaman) {
+            echo "Buku belum dipinjam.<br>";
+            return;
+        }
+
+        $this->statusPeminjaman = false;
+        $this->catatAktivitas("Buku dikembalikan");
+        echo "Buku berhasil dikembalikan.<br>";
+    }
+
+    public function getStatusPeminjaman(): string
+    {
+        return $this->statusPeminjaman ? "Dipinjam" : "Tersedia";
+    }
 }
 
-// Class Majalah
-class Majalah
+// CLASS Majalah
+class Majalah extends KoleksiPerpustakaan
 {
     use MencatatAktivitas;
 
-    public $judul;
-    public $penerbit;
-    public $tahunTerbit;
+    private string $edisi;
+
+    public function __construct(
+        string $judul,
+        string $edisi,
+        int $tahunTerbit
+    ) {
+        parent::__construct($judul, $tahunTerbit);
+        $this->edisi = $edisi;
+
+        $this->catatAktivitas("Objek majalah dibuat");
+    }
 
     public function tampilkanInformasi(): void
     {
         echo "Judul Majalah: " . $this->judul . "<br>";
-        echo "Penerbit: " . $this->penerbit . "<br>";
+        echo "Edisi: " . $this->edisi . "<br>";
         echo "Tahun Terbit: " . $this->tahunTerbit . "<br><br>";
 
         $this->catatAktivitas("Informasi majalah ditampilkan");
     }
 }
 
-// Membuat objek Buku pertama
-$buku1 = new Buku();
-$buku1->judul = "Pemrograman PHP";
-$buku1->penulis = "Budi Santoso";
-$buku1->tahunTerbit = 2022;
+// MEMBUAT OBJEK
+$buku1 = new Buku("Pemrograman PHP", "Budi Santoso", 2022);
 
-// Membuat objek Buku kedua
-$buku2 = new Buku();
-$buku2->judul = "Dasar-Dasar Basis Data";
-$buku2->penulis = "Andi Wijaya";
-$buku2->tahunTerbit = 2023;
+$buku2 = new Buku("Dasar-Dasar Basis Data", "Andi Wijaya", 2023);
 
-// Membuat objek Majalah
-$majalah1 = new Majalah();
-$majalah1->judul = "Teknologi Informasi";
-$majalah1->penerbit = "Media Informatika";
-$majalah1->tahunTerbit = 2024;
+$majalah1 = new Majalah("Teknologi Informasi", "Edisi 10", 2024);
 
-// Menampilkan informasi
+// MENAMPILKAN INFORMASI
 echo "<h3>DATA BUKU</h3>";
+
 $buku1->tampilkanInformasi();
 $buku2->tampilkanInformasi();
 
 echo "<h3>DATA MAJALAH</h3>";
+
 $majalah1->tampilkanInformasi();
 
-// Menampilkan riwayat aktivitas
+// PROSES PEMINJAMAN
+echo "<h3>PEMINJAMAN BUKU 1</h3>";
+
+$buku1->pinjam();
+
+echo "Status: " . $buku1->getStatusPeminjaman() . "<br>";
+
+$buku1->kembalikan();
+
+echo "Status: " . $buku1->getStatusPeminjaman() . "<br><br>";
+
+// MENAMPILKAN RIWAYAT AKTIVITAS
 echo "<h3>RIWAYAT BUKU 1</h3>";
 $buku1->tampilkanRiwayatAktivitas();
 
